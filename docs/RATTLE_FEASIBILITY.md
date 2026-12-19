@@ -116,7 +116,9 @@ code generators, or Rul program functional correctness.
 
 The pinned CI job `verify-rattle-assurance` checks these modules using the real
 AnTT binary built from Rattle commit
-`3237c1496bb7566637d2bacf51c67d8c984d4e56`.
+`3237c1496bb7566637d2bacf51c67d8c984d4e56`. The final run (CI run
+`50538684524`, commit `e60b7a3`) reported **5 modules, 27 declarations admitted,
+0 rejected, 0 with holes** in `0.64 s`.
 
 ### 3. Explicit boundary
 

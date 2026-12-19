@@ -162,6 +162,17 @@ Every milestone is defined by **concrete runnable programs passing `Tier 0 == EL
     - Added workspace-confined MCP file-path inputs (`rul_path`, `module_paths` up to 256 modules, `output_rl_path`, `output_rul_path`), `perf_hints`, and `rul_lint_and_optimize` 5-category static advisor (`dup_const_pool`, `broken_branch_fusion`, `register_spill_pressure`, `scalar_byte_loop`, `compact_rul_format`); added `rul::engine::VerifiedProgram` immutable verify-once / execute-many handle pinning columnar liveness + `L1TilePlan` (`telemetry.verify_ns == 0`); standardized `.rul` source extension & API identifiers across CLI/MCP/stdlib; and added `rul graph` (`DOT`/`Mermaid`/`JSON` exporter), confirmation-gated dual-target `rul report-issue` / `rul_report_issue`, `Cost=deferred(module)` CLI reporting, `wasm32-unknown-unknown` library target support, and the C-vs-Rul columnar benchmark + `rul` agent skill.
 - **Exit Deliverable**: Compact `.rul` + `--compact` decompiler, single-pass $O(N)$ SSA peephole optimizer + `13.5x–21.3x` bulk `u8x1` AOT fast paths, `VerifiedProgram` verify-once / execute-many engine handle, 4-OS lock-free `RLFX` context pool with unload reclamation, 16 embedded stdlib modules across 19 MCP resources and 12 MCP tools, `rul graph`, `rul report-issue`, and `wasm32-unknown-unknown` library portability with zero `.rl` binary format changes.
 
+### Incremental assurance track (unreleased): Rattle/AnTT-aligned reporting — implemented
+
+- **Scope**:
+  - **Artifact-bound `rul attest` assurance report (`src/assurance.rs`, `rul attest --verify`)**:
+    - Reuses `verify_program` / `verify_module` / `verify_shared_library`; emits deterministic JSON/text with SHA-256 of canonical `.rl`, graph hash, summary, explicit cost status (`bounded`, `unbounded-cap-diverge`, `deferred-module`, `unavailable`), runtime claims, AnTT theorem references, `not_claimed`, and `trusted_base`.
+    - `--verify <report>` re-runs verification and fails closed on any mismatch; zero `.rl` binary-format changes and zero new Rust dependencies.
+  - **AnTT abstract safety models (`formal/rul-assurance/`, `verify-rattle-assurance` CI job)**:
+    - Four small modules checked by the real AnTT proof checker built from pinned `anthropics/rattle@3237c1496bb7566637d2bacf51c67d8c984d4e56`: capability gating/subset/grant monotonicity, token-version bump/stale rejection, SSA edge order, and bounds-check reflection.
+    - These are **model-level** results, not a refinement proof of the Rust verifier or native backends; see `docs/RATTLE_FEASIBILITY.md` and `docs/RATTLE_UPGRADE_COMPARISON.md`.
+- **Decision**: direct replacement of Rul's compiler/backends by Rattle was rejected (x86-64 Linux-only research preview, FFI theorem gap, 4–6 h / 32 GiB bootstrap); incremental AnTT-backed assurance is feasible now.
+
 ### Binary Format Change Schedule
 
 All changes to the `.rl` container land by `v0.9`; `v1.0` only freezes it.

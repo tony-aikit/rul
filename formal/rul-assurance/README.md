@@ -23,6 +23,10 @@ existing built `antt` binary if desired.
 CI runs the same script in the `verify-rattle-assurance` job of
 `.github/workflows/rattle-assurance.yml`.
 
+Last verified result: [CI run 50538684524](https://github.com/AIKitLLC/rul/actions/runs/50538684524)
+on commit `e60b7a3` reported **5 modules, 27 declarations admitted, 0 rejected,
+0 with holes** in `0.64 s`, using AnTT built from the pinned Rattle commit.
+
 ## Modules
 
 | File | Abstract rule |
