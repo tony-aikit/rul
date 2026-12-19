@@ -6,13 +6,13 @@
 -- allowed by every mask; containment is transitive; and a grant (bit-or)
 -- never revokes an allowed request.
 
-from Prim.Native.Nat use ℕ, bit_and, bit_or, zero
+from Prim.Native.Nat use ℕ, bit_and, bit_or
 from native.Bool use eqb, eqb-eq-true_iff
 from native.Bits use bit_and_assoc, bit_and-bit_or_distrib_left,
   bit_or-bit_and_self, zero-bit_and, eq_of_test_bit-eq, test_bit, test_bit-bit_and, digit_laws
 from std.Bool use Bool, true, ◌&&◌
 from std.Logic use ◌↔◌
-from std.Path use refl, sym, ap, ◌≡◌, ◌≡⟨◌⟩◌, ◌∎
+from std.Path use sym, ap, ◌≡◌, ◌≡⟨◌⟩◌, ◌∙◌, ◌∎
 
 abbrev pub allows : ℕ → ℕ → Bool
 allows req cap = eqb (bit_and req cap) req
@@ -65,5 +65,5 @@ allows_implies_subset :
 allows_implies_subset req cap h i hi =
   let e : bit_and req cap ≡ req = (allows-iff req cap).0 h in
   let q : test_bit req i ≡ (test_bit req i && test_bit cap i) =
-      rw (sym e) (test_bit-bit_and req cap i) in
+      sym (ap (λ x. test_bit x i) e) ∙ test_bit-bit_and req cap i in
   sym (rw hi at q)

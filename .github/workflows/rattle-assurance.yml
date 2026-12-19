@@ -22,6 +22,7 @@ concurrency:
 
 env:
   CARGO_TERM_COLOR: always
+  RATTLE_CACHE_KEY: rattle-antt-linux-x64-3237c149-nightly-2026-08-15-v1
 
 jobs:
   verify-rattle-assurance:
@@ -47,5 +48,25 @@ jobs:
       - name: Install AnTT's pinned Rust nightly
         run: rustup toolchain install nightly-2026-08-15 --profile minimal
 
+      - name: Restore pinned AnTT build cache
+        id: antt-cache
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # actions/cache v4
+        with:
+          path: |
+            formal/rul-assurance/.deps/rattle/antt/target
+            ~/.cargo/registry
+            ~/.cargo/git
+          key: ${{ env.RATTLE_CACHE_KEY }}
+
       - name: Build pinned AnTT and check formal/rul-assurance
         run: ./scripts/check_rattle_models.sh
+
+      - name: Save pinned AnTT build cache
+        if: always() && steps.antt-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # actions/cache v4
+        with:
+          path: |
+            formal/rul-assurance/.deps/rattle/antt/target
+            ~/.cargo/registry
+            ~/.cargo/git
+          key: ${{ env.RATTLE_CACHE_KEY }}
