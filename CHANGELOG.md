@@ -2,7 +2,7 @@
 
 All notable changes to the **Rul** (`.rl`) binary representation, verifier, 3-Tier execution engine, and cross-OS native AOT compilers (`ELF64`, `Mach-O 64`, `PE32+`) are documented in this file.
 
-## [Unreleased] — Rattle/AnTT-aligned assurance preview
+## Rattle/AnTT-aligned assurance preview (unreleased)
 
 Rattle feasibility assessment and first incremental assurance integration, with **zero `.rl` binary format changes**, `#![forbid(unsafe_code)]`, and zero external crates in root `Cargo.toml`.
 
