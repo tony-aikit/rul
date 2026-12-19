@@ -1,0 +1,51 @@
+name: Rattle Assurance
+
+on:
+  pull_request:
+    paths:
+      - "formal/rul-assurance/**"
+      - "scripts/check_rattle_models.sh"
+      - ".github/workflows/rattle-assurance.yml"
+  push:
+    branches: ["main"]
+    paths:
+      - "formal/rul-assurance/**"
+      - "scripts/check_rattle_models.sh"
+      - ".github/workflows/rattle-assurance.yml"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: rattle-assurance-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  verify-rattle-assurance:
+    name: AnTT Abstract Safety Models (Rattle proof assistant)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout Rul
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Checkout pinned anthropics/rattle (AnTT checker)
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          repository: anthropics/rattle
+          ref: 3237c1496bb7566637d2bacf51c67d8c984d4e56
+          path: formal/rul-assurance/.deps/rattle
+          persist-credentials: false
+
+      - name: Install AnTT's pinned Rust nightly
+        run: rustup toolchain install nightly-2026-08-15 --profile minimal
+
+      - name: Build pinned AnTT and check formal/rul-assurance
+        run: ./scripts/check_rattle_models.sh

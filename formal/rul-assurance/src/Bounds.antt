@@ -1,0 +1,14 @@
+-- Arena bounds check: a successful `in_bounds i arenaLen` check is exactly
+-- `i < arenaLen`, so an in-bounds index is below the arena length.
+
+from Prim.Native.Nat use ℕ, ◌<◌
+from native.Bool use ltb, ltb-eq-true_iff
+from std.Bool use Bool, true
+from std.Path use ◌≡◌
+
+abbrev pub in_bounds : ℕ → ℕ → Bool
+in_bounds i arenaLen = ltb i arenaLen
+
+pub in_bounds_index_lt_arena_len :
+    (i arenaLen : ℕ) → in_bounds i arenaLen ≡ true → i < arenaLen
+in_bounds_index_lt_arena_len i arenaLen h = (ltb-eq-true_iff i arenaLen).0 h

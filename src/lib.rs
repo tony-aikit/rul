@@ -19,6 +19,7 @@ mod aot_aarch64;
 mod aot_macos;
 mod aot_windows;
 mod aot_windows_rt;
+pub mod assurance;
 pub mod bytecode;
 pub mod cas;
 pub mod diagnostics;
@@ -113,6 +114,8 @@ mod v13_group_by_tests;
 mod v13_multicolumn_zonemap_tests;
 #[cfg(test)]
 mod v13_verified_program_tests;
+#[cfg(test)]
+mod v14_assurance_tests;
 
 #[cfg(test)]
 mod tests {

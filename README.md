@@ -230,6 +230,7 @@ rul optimize app.rul -o app.rl  # Run single-pass O(N) SSA peephole optimizer (-
 rul build          # Assemble .rul -> build/main.rl and emit standalone native binary (`--optimize`, `--shared --header <out.h>` for C-ABI `.so`/`.dylib`/`.dll`)
 rul decompile --compact app.rl  # Losslessly decompile .rl into Compact .rul shorthand (68%–85% fewer tokens)
 rul graph --format mermaid app.rl  # Export SSA/CFG/call graph as DOT, Mermaid, or JSON
+rul attest --json app.rl  # Emit a deterministic Rattle/AnTT-aligned assurance report (runtime checks + proof boundary)
 rul run            # Execute Tier 2 / Tier 0 + ELF64 AOT (--tier0 / --diff-ro / -- <args...>)
 rul trace          # Print per-node min/max/sum/NaN inspection table
 rul autotune       # Sweep ScheduleHint policies and pick fastest schedule
@@ -251,6 +252,7 @@ cargo test
 
 - **[`ROADMAP.md`](./ROADMAP.md)**: Nine-Milestone Technical Roadmap from the `v0.4` Columnar Engine through `v0.5` Turing-Complete Core, `v0.6` Ownership/Linking/Stdlib, `v0.7` Capability-Gated Linux Systems I/O & Columnar Bridge, `v0.8` Thread-Per-Core Concurrency & Network Servers, `v0.9` C ABI Ecosystem FFI & AI Synthesis (`pass@1`), `v1.0` Linux `AArch64` & Binary Freeze, `v1.1` Bidirectional C-ABI Shared Libraries & Proof/Slab Scaling, `v1.2` Cross-OS Desktop (`macOS Mach-O`, `Windows PE32+`) & Client Protocol/TLS Architecture, and `v1.3` AI Synthesis Ergonomics (Compact `.rul`), Single-Pass SSA Optimizer, Lock-Free `RLFX` Pool & 16-Module Standard Library.
 - **[`docs/rul_spec_v1.md`](./docs/rul_spec_v1.md)**: Official Frozen `.rl` `v1.0.0` Binary Layout, 105-Opcode ISA, Dual `x86_64`/`AArch64` ABI, Formal Proofs & `v1.x` Compatibility Specification.
+- **[`docs/RATTLE_FEASIBILITY.md`](./docs/RATTLE_FEASIBILITY.md)**: Rattle/AnTT feasibility assessment, `rul attest` artifact-bound assurance reports, machine-checked abstract safety models, and the explicit proof boundary.
 - **[`docs/rul_isa_card_v1.md`](./docs/rul_isa_card_v1.md)**: Complete 105-Opcode Frozen `v1.0`/`v1.1` `.rul` ISA Reference Card (embedded at compile time inside `rul-mcp` alongside all 17 stdlib modules across 20 MCP resources for cold-start AI agent onboarding).
 - **[`docs/rul_v1_1_v1_2_rfc.md`](./docs/rul_v1_1_v1_2_rfc.md)**: Post-`v1.0` Architecture RFC (`v1.1` & `v1.2`) for Bidirectional C-ABI Shared Libraries (`Section 5d RLFX`), Thread-Safe Worker FFI, `>100k`-Node Scale (`FuncProofBase`, `GenHandle` Slab, `.rul` `record` Schema), and Cross-OS Desktop Targets (`macOS Mach-O` & `Windows PE32+`).
 - **[`examples/desktop_host/`](./examples/desktop_host/)**: Reference zero-external-crate **"Thin Native Rust Shell + Verified Rul Core"** desktop host dynamically loading compiled Rul `.so`/`.dylib`/`.dll` cores and isolating `CAP_NONE` AI rule plugins.

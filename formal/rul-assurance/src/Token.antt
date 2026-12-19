@@ -1,0 +1,72 @@
+-- Rul token-version state machine.
+--
+-- A Token holds a version and a live flag. `accepts t v` is the check that
+-- version v is the token's version. The LiveContract says any accepted
+-- version is the token's version; `consume` clears the live flag and leaves
+-- the version alone, hence preserves the contract. `bump` issues the next
+-- version; after it the new version is accepted and the old one rejected,
+-- and after n bumps the version is the initial one plus n.
+
+from Prim.Native.Nat use ℕ, suc, zero, ◌+◌, ◌<◌, ◌≤◌
+from native.Bool use eqb, eqb-eq-true_iff, eqb-eq-false_iff
+from std.Bool use Bool, ◌&&◌, true, false
+from std.Path use refl, ◌≡◌
+
+pub record Token : Type 0 where
+  pub version : ℕ
+  pub live : Bool
+
+abbrev pub accepts : Token → ℕ → Bool
+accepts t v = eqb t.version v
+
+abbrev pub LiveContract : Token → Type 0
+LiveContract t = (v : ℕ) → accepts t v ≡ true → v ≡ t.version
+
+pub consume : Token → Token
+consume t = record t { live = false }
+
+-- Consuming leaves the version alone, so the live contract is preserved.
+consume_preserves_live_contract :
+    (t : Token) → LiveContract t → LiveContract (consume t)
+unfolding consume
+consume_preserves_live_contract t c = c
+
+-- Consuming marks the token dead.
+consume-marks-dead : (t : Token) → (consume t).live ≡ false
+unfolding consume
+consume-marks-dead t = refl
+
+pub bump : Token → Token
+bump t = record t { version = t.version + 1; live = true }
+
+-- After a bump, the freshly issued version is accepted.
+bump-accepts-new : (t : Token) → accepts (bump t) (t.version + 1) ≡ true
+unfolding bump
+bump-accepts-new t = simp ((eqb-eq-true_iff (t.version + 1) (t.version + 1)).1 refl)
+
+-- After a bump, the previous version is rejected.
+bump-rejects-old : (t : Token) → accepts (bump t) t.version ≡ false
+unfolding bump
+bump-rejects-old t =
+  let h : eqb (t.version + 1) t.version ≡ false =
+      (eqb-eq-false_iff (t.version + 1) t.version).1 omega in
+  rw h refl
+
+-- The version strictly increases on every bump, hence never decreases.
+bump-version-mono : (t : Token) → t.version ≤ (bump t).version
+unfolding bump
+bump-version-mono t = omega
+
+bump-version-strict : (t : Token) → t.version < (bump t).version
+unfolding bump
+bump-version-strict t = omega
+
+-- Iterating the bump n times raises the version by n.
+bumpN : ℕ → Token → Token
+bumpN zero t = t
+bumpN (suc n) t = bumpN n (bump t)
+
+bumpN-version : (n : ℕ) (t : Token) → (bumpN n t).version ≡ t.version + n
+unfolding bumpN bump
+bumpN-version zero t = refl
+bumpN-version (suc n) t = omega (bumpN-version n (bump t))
