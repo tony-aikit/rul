@@ -11,6 +11,7 @@
 //! - `rul inspect <path>` : Disassemble a `.rl` or `.rul` program into a 128-bit `NodeFrame` table
 //! - `rul decompile [--compact] <rl>` : Decompile a `.rl` binary into lossless flat symbolic (or Compact) `.rul` text
 //! - `rul graph <path>`   : Export the program DAG (nodes/edges) as JSON, Graphviz DOT, or Mermaid
+//! - `rul attest [path]`  : Emit a deterministic Rattle/AnTT-aligned assurance report for a verified program
 //! - `rul report-issue`   : Draft, sanitize, deduplicate, and confirmation-gate GitHub issue reports
 
 #![forbid(unsafe_code)]
@@ -36,6 +37,7 @@ use rul::aot::{
     run_compiled_executable, run_compiled_executable_with_io, run_compiled_scalar_executable,
     run_compiled_structured_executable, write_arena_data_file, AotTarget,
 };
+use rul::assurance::{AssuranceMode, AssuranceReport};
 use rul::bytecode::{
     ElemType, RulProgram, CAP_CLOCK, CAP_DIVERGE, CAP_FFI, CAP_FS_READ, CAP_FS_WRITE,
     CAP_GPU_DISPATCH, CAP_NET, CAP_NET_RING, CAP_NONE, CAP_OS_IO_MASK, CAP_STDIO, CAP_STORAGE_DMA,
@@ -125,6 +127,10 @@ COMMANDS:
                         Decompile a binary .rl graph into lossless canonical (or --compact) .rul symbolic text
     graph [--format dot|mermaid|json] [--output <path>] [file]
                         Export the program DAG (nodes/edges) as JSON (default), Graphviz DOT, or Mermaid
+    attest [--module|--shared] [--json] [--output <path>] [file]
+                        Verify and emit a deterministic Rattle/AnTT-aligned assurance report (runtime checks + explicit proof boundary)
+    attest --verify <report> [--module|--shared] [--json] [file]
+                        Re-verify source and compare a saved assurance report byte-for-byte
     report-issue [OPTS] Draft, deduplicate, sanitize, and confirmation-gate GitHub issue reports (preview by default; requires --submit --confirm-token <tok> --yes to create)
     version             Print the Rul toolchain version"
     );
@@ -504,6 +510,208 @@ fn cmd_check(args: &[String]) -> Result<ExitCode, String> {
             summary.output_shape,
             summary.zero_runtime_bounds_checks
         );
+    }
+    Ok(ExitCode::SUCCESS)
+}
+
+struct ParsedAttestArgs<'a> {
+    json_mode: bool,
+    mode: AssuranceMode,
+    output_path: Option<PathBuf>,
+    verify_path: Option<PathBuf>,
+    file_arg: Option<&'a str>,
+}
+
+fn parse_attest_args(args: &[String]) -> Result<ParsedAttestArgs<'_>, String> {
+    let mut json_mode = false;
+    let mut module_mode = false;
+    let mut shared_mode = false;
+    let mut output_path: Option<PathBuf> = None;
+    let mut verify_path: Option<PathBuf> = None;
+    let mut file_arg: Option<&str> = None;
+    let mut i = 0usize;
+    while i < args.len() {
+        let Some(raw) = args.get(i).map(String::as_str) else {
+            break;
+        };
+        match raw {
+            "--json" => json_mode = true,
+            "--module" => module_mode = true,
+            "--shared" => shared_mode = true,
+            "-o" | "--output" => {
+                if output_path.is_some() {
+                    return Err("duplicate `-o` output path for `rul attest`".to_owned());
+                }
+                i += 1;
+                let val = args
+                    .get(i)
+                    .ok_or_else(|| "missing output path after `-o` for `rul attest`".to_owned())?;
+                if val.starts_with('-') {
+                    return Err("missing output path after `-o` for `rul attest`".to_owned());
+                }
+                output_path = Some(PathBuf::from(val));
+            }
+            "--verify" => {
+                if verify_path.is_some() {
+                    return Err("duplicate `--verify` report for `rul attest`".to_owned());
+                }
+                i += 1;
+                let val = args
+                    .get(i)
+                    .ok_or_else(|| "missing report path after `--verify`".to_owned())?;
+                if val.starts_with('-') {
+                    return Err("missing report path after `--verify`".to_owned());
+                }
+                verify_path = Some(PathBuf::from(val));
+            }
+            other if other.starts_with('-') => {
+                return Err(format!("unknown flag `{other}` for `rul attest`"));
+            }
+            path => {
+                if file_arg.is_some() {
+                    return Err(format!(
+                        "unexpected extra argument `{path}` for `rul attest`"
+                    ));
+                }
+                file_arg = Some(path);
+            }
+        }
+        i += 1;
+    }
+    if module_mode && shared_mode {
+        return Err("cannot combine `--module` and `--shared` for `rul attest`".to_owned());
+    }
+    if verify_path.is_some() && output_path.is_some() {
+        return Err("cannot combine `--verify` and `--output` for `rul attest`".to_owned());
+    }
+    let mode = if shared_mode {
+        AssuranceMode::SharedLibrary
+    } else if module_mode {
+        AssuranceMode::Module
+    } else {
+        AssuranceMode::Executable
+    };
+    Ok(ParsedAttestArgs {
+        json_mode,
+        mode,
+        output_path,
+        verify_path,
+        file_arg,
+    })
+}
+
+fn cmd_attest(args: &[String]) -> Result<ExitCode, String> {
+    let json_hint = args.iter().any(|a| a == "--json");
+    let parsed = match parse_attest_args(args) {
+        Ok(parsed) => parsed,
+        Err(e) => {
+            if json_hint {
+                println!("{}", format_check_json_err("", &e, None));
+                return Ok(ExitCode::FAILURE);
+            }
+            return Err(e);
+        }
+    };
+    let entry = match resolve_entry_path(parsed.file_arg) {
+        Ok(path) => path,
+        Err(e) => {
+            if parsed.json_mode {
+                println!(
+                    "{}",
+                    format_check_json_err(parsed.file_arg.unwrap_or(""), &e, None)
+                );
+                return Ok(ExitCode::FAILURE);
+            }
+            return Err(e);
+        }
+    };
+    let entry_label = entry.display().to_string();
+    let prog = match load_program_with_diag(&entry) {
+        Ok(prog) => prog,
+        Err((msg, diag)) => {
+            if parsed.json_mode {
+                println!(
+                    "{}",
+                    format_check_json_err(&entry_label, &msg, diag.as_deref())
+                );
+                return Ok(ExitCode::FAILURE);
+            }
+            return Err(format_text_err_with_diag(&msg, diag.as_deref()));
+        }
+    };
+    let report = match AssuranceReport::attest(&prog, parsed.mode) {
+        Ok(report) => report,
+        Err(e) => {
+            let msg = e.to_string();
+            let sdiag = diagnose_verify_error(&prog, &e);
+            if parsed.json_mode {
+                println!(
+                    "{}",
+                    format_check_json_err(&entry_label, &msg, Some(&sdiag))
+                );
+                return Ok(ExitCode::FAILURE);
+            }
+            return Err(format_text_err_with_diag(&msg, Some(&sdiag)));
+        }
+    };
+    let canonical_json = report.to_json(Some(&entry_label));
+    if let Some(verify_path) = parsed.verify_path {
+        let saved = read_bounded_utf8(&verify_path)?;
+        let saved_trimmed = saved.trim();
+        let expected_saved = if saved_trimmed.starts_with('{') {
+            canonical_json.clone()
+        } else {
+            report.to_text(Some(&entry_label)).trim().to_owned()
+        };
+        if expected_saved != saved_trimmed {
+            let msg = format!(
+                "saved assurance report {} does not match the freshly verified report (input, mode, schema, tool version, summary, or report text changed)",
+                verify_path.display()
+            );
+            if parsed.json_mode {
+                println!("{}", format_check_json_err(&entry_label, &msg, None));
+                return Ok(ExitCode::FAILURE);
+            }
+            return Err(msg);
+        }
+        if parsed.json_mode {
+            println!("{canonical_json}");
+        } else {
+            println!(
+                "[RUL ATTEST VERIFIED] {} | Mode={} | GraphHash={:#018x} | RLSha256={} | Nodes={} | Proofs={} | CapabilityMask={:#x} | Report={}",
+                entry.display(),
+                report.mode.as_str(),
+                report.graph_hash,
+                report.rl_sha256_hex(),
+                report.nodes,
+                report.proofs,
+                report.capability_mask,
+                verify_path.display(),
+            );
+        }
+        return Ok(ExitCode::SUCCESS);
+    }
+    let rendered = if parsed.json_mode {
+        canonical_json
+    } else {
+        report.to_text(Some(&entry_label))
+    };
+    if let Some(output_path) = parsed.output_path {
+        let mut payload = rendered;
+        if !payload.ends_with('\n') {
+            payload.push('\n');
+        }
+        fs::write(&output_path, payload).map_err(|e| {
+            format!(
+                "failed to write assurance report {}: {e}",
+                output_path.display()
+            )
+        })?;
+    } else {
+        print!("{rendered}");
+        if !rendered.ends_with('\n') {
+            println!();
+        }
     }
     Ok(ExitCode::SUCCESS)
 }
@@ -2385,6 +2593,7 @@ fn main() -> ExitCode {
             }),
         "decompile" => cmd_decompile(args.get(2..).unwrap_or(&[])),
         "graph" => cmd_graph(args.get(2..).unwrap_or(&[])),
+        "attest" => cmd_attest(args.get(2..).unwrap_or(&[])),
         "report-issue" => cmd_report_issue(args.get(2..).unwrap_or(&[])),
         "version" | "--version" | "-V" => {
             println!("rul {RUL_VERSION} (128-bit schedule- and proof-carrying binary toolchain)");

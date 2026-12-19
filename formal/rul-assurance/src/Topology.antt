@@ -1,0 +1,21 @@
+-- A tiny SSA-topology invariant: each Edge names a node index and its operand
+-- index; a well-formed edge has the operand strictly before the node.
+
+from Prim.Native.Nat use ℕ, ◌<◌
+from native.Bool use ltb, ltb-eq-true_iff
+from std.Bool use Bool, true
+from std.Path use ◌≡◌
+
+pub record Edge : Type 0 where
+  pub operand : ℕ
+  pub node : ℕ
+
+abbrev pub precedes : ℕ → ℕ → Bool
+precedes a b = ltb a b
+
+abbrev pub edge-ok : Edge → Bool
+edge-ok e = precedes e.operand e.node
+
+-- If the edge's topology check passes, its operand precedes its node.
+pub operand_precedes_node : (e : Edge) → edge-ok e ≡ true → e.operand < e.node
+operand_precedes_node e h = (ltb-eq-true_iff e.operand e.node).0 h

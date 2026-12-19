@@ -25,6 +25,8 @@ rul trace [file] # white-box per-node min/max/sum/NaN trace
 rul inspect <file> # disassemble .rl/.rul into NodeFrame table
 rul decompile <file.rl> # binary .rl -> lossless .rul text
 rul graph [--format dot|mermaid|json] [--output <path>] [file] # export DAG
+rul attest [--module|--shared] [--json] [--output <path>] [file] # deterministic Rattle/AnTT-aligned assurance report
+rul attest --verify <report> [--module|--shared] [--json] [file] # fail-closed saved-report recheck
 rul link [--shared] <mods...> -o out.rl [--entry <name>] # link modular .rul/.rl
 rul build [--target x86_64|aarch64|aarch64-macos|x86_64-windows] [--shared --header <out.h>] [-o <out>] [file]
 rul autotune [file] # sweep ExecPolicy (AutoL1Tile/SimdStream/MultiCore), prints exec_ns

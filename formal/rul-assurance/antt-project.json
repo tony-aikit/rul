@@ -1,0 +1,8 @@
+{
+  "name": "rul_assurance",
+  "mounts": {
+    "std": ".deps/rattle/antt/lib",
+    "native": ".deps/rattle/antt/lib/native"
+  },
+  "native-extensions": ["nat"]
+}

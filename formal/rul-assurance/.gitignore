@@ -1,0 +1,2 @@
+# Local checkout of the pinned anthropics/rattle toolchain used only to check the formal models.
+.deps/
