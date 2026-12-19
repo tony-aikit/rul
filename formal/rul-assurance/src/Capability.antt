@@ -9,8 +9,8 @@
 from Prim.Native.Nat use ℕ, bit_and, bit_or, zero
 from native.Bool use eqb, eqb-eq-true_iff
 from native.Bits use bit_and_assoc, bit_and-bit_or_distrib_left,
-  bit_or-bit_and_self, zero-bit_and, eq_of_test_bit-eq, test_bit-bit_and, digit_laws
-from std.Bool use Bool, true
+  bit_or-bit_and_self, zero-bit_and, eq_of_test_bit-eq, test_bit, test_bit-bit_and, digit_laws
+from std.Bool use Bool, true, ◌&&◌
 from std.Logic use ◌↔◌
 from std.Path use refl, sym, ap, ◌≡◌, ◌≡⟨◌⟩◌, ◌∎
 

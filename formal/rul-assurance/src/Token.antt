@@ -9,7 +9,7 @@
 
 from Prim.Native.Nat use ℕ, suc, zero, ◌+◌, ◌<◌, ◌≤◌
 from native.Bool use eqb, eqb-eq-true_iff, eqb-eq-false_iff
-from std.Bool use Bool, ◌&&◌, true, false
+from std.Bool use Bool, true, false
 from std.Path use refl, ◌≡◌
 
 pub record Token : Type 0 where
@@ -68,5 +68,5 @@ bumpN (suc n) t = bumpN n (bump t)
 
 bumpN-version : (n : ℕ) (t : Token) → (bumpN n t).version ≡ t.version + n
 unfolding bumpN bump
-bumpN-version zero t = refl
+bumpN-version zero t = omega
 bumpN-version (suc n) t = omega (bumpN-version n (bump t))

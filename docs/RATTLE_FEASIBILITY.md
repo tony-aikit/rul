@@ -147,8 +147,8 @@ backends with Rattle would reduce coverage while adding a new trusted front end.
 
 ## Sources
 
-- [`anthropics/rattle` README](https://github.com/anthropics/rattle/blob/main/README.md)
-- [`rattle` README](https://github.com/anthropics/rattle/blob/main/rattle/README.md)
-- [`rattle` threat model](https://github.com/anthropics/rattle/blob/main/rattle/docs/THREAT_MODEL.md)
-- [`antt` README](https://github.com/anthropics/rattle/blob/main/antt/README.md)
+- [`anthropics/rattle` README](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/README.md)
+- [`rattle` README](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/README.md)
+- [`rattle` threat model](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/docs/THREAT_MODEL.md)
+- [`antt` README](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/antt/README.md)
 - Rul [`src/verifier.rs`](../src/verifier.rs), [`src/kani_proofs.rs`](../src/kani_proofs.rs), [`src/aot.rs`](../src/aot.rs), and [`src/assurance.rs`](../src/assurance.rs).
